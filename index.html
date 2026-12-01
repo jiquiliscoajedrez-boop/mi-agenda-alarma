@@ -139,12 +139,13 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getDatabase, ref, push, set, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
   import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDtZfIPtYNaEkSiBjcqiLMRE2BzH5G9Qnc",
     authDomain: "mi-agenda-alarma.firebaseapp.com",
+    databaseURL: "https://mi-agenda-alarma-default-rtdb.firebaseio.com",
     projectId: "mi-agenda-alarma",
     storageBucket: "mi-agenda-alarma.firebasestorage.app",
     messagingSenderId: "296190607021",
@@ -154,7 +155,7 @@
   const VAPID_KEY = "BL--Pj3_sHExB0cmygfeNuilIPa70l_CvG_tdOx0EoCfJfgNB0S6AkzQRF_jL7kfChB557EEnm81tbG3iG5ES9A";
 
   const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
+  const db = getDatabase(app);
   const messaging = getMessaging(app);
 
   let items = [];
@@ -165,7 +166,6 @@
 
   document.getElementById('date').valueAsDate = new Date();
 
-  // Registrar Service Workers
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js');
   }
@@ -192,8 +192,8 @@
         statusEl.style.color = '#188038';
         document.getElementById('btnCopyToken').style.display = 'inline-block';
 
-        // Guardar token en Firestore para que el servidor sepa a dónde enviar
-        await setDoc(doc(db, "dispositivos", token), {
+        // Guardar token en Realtime Database
+        await set(ref(db, 'dispositivos/' + token.slice(0, 20)), {
           token: token,
           updatedAt: new Date().toISOString()
         });
@@ -210,19 +210,19 @@
     alert('Token copiado al portapapeles');
   });
 
-  // Escuchar mensajes push si la app está abierta
   onMessage(messaging, (payload) => {
     const title = payload.notification?.title || 'Alarma Push';
     triggerAlarm({ id: 'push', title: title, time: 'Ahora' });
   });
 
-  // Escuchar tareas en tiempo real desde Firestore
-  onSnapshot(collection(db, "tareas"), (snapshot) => {
-    items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  // Escuchar tareas en tiempo real desde Realtime Database
+  onValue(ref(db, 'tareas'), (snapshot) => {
+    const data = snapshot.val();
+    items = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
     render();
   });
 
-  // Agregar tarea a Firestore
+  // Agregar tarea a Realtime Database
   document.getElementById('btnAdd').addEventListener('click', async () => {
     const title = document.getElementById('title').value.trim();
     const date = document.getElementById('date').value;
@@ -232,7 +232,8 @@
     if (!title) return alert('Escribe un título para la tarea');
 
     document.getElementById('title').value = '';
-    await addDoc(collection(db, "tareas"), {
+    const nuevaTareaRef = push(ref(db, 'tareas'));
+    await set(nuevaTareaRef, {
       title,
       date,
       time,
@@ -244,11 +245,11 @@
   });
 
   window.toggleDone = async (id, currentDone) => {
-    await updateDoc(doc(db, "tareas", id), { done: !currentDone });
+    await update(ref(db, 'tareas/' + id), { done: !currentDone });
   };
 
   window.deleteItem = async (id) => {
-    await deleteDoc(doc(db, "tareas", id));
+    await remove(ref(db, 'tareas/' + id));
   };
 
   function render() {
@@ -313,7 +314,7 @@
     stopAlarmSound();
     document.getElementById('alarmModal').style.display = 'none';
     if (activeAlarmId && activeAlarmId !== 'push') {
-      await updateDoc(doc(db, "tareas", activeAlarmId), { done: true });
+      await update(ref(db, 'tareas/' + activeAlarmId), { done: true });
     }
     activeAlarmId = null;
   });
@@ -323,7 +324,7 @@
     document.getElementById('alarmModal').style.display = 'none';
     if (activeAlarmId && activeAlarmId !== 'push') {
       const now = new Date(Date.now() + 5 * 60000);
-      await updateDoc(doc(db, "tareas", activeAlarmId), {
+      await update(ref(db, 'tareas/' + activeAlarmId), {
         time: now.toTimeString().slice(0, 5),
         triggered: false
       });
@@ -339,7 +340,7 @@
 
     items.forEach(async (item) => {
       if (!item.done && !item.triggered && item.date === currentDate && item.time === currentTime) {
-        await updateDoc(doc(db, "tareas", item.id), { triggered: true });
+        await update(ref(db, 'tareas/' + item.id), { triggered: true });
         if (item.alertType === 'alarma') {
           triggerAlarm(item);
         }
@@ -347,7 +348,6 @@
     });
   }, 1000);
 
-  // Intentar conectar push al iniciar
   setupPush();
 </script>
 </body>
