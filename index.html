@@ -11,7 +11,7 @@
     :root {
       --bg: #0B0D17;
       --surface: #15192B;
-      --surface-hover: #1E243D;
+      --surface-2: #1C223A;
       --border: rgba(255, 255, 255, 0.08);
       --text: #F8FAFC;
       --text-muted: #94A3B8;
@@ -20,6 +20,7 @@
       --recordatorio: #38BDF8;
       --diaria: #A78BFA;
       --espontanea: #34D399;
+      --amber: #FBBF24;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -32,32 +33,32 @@
     }
 
     header {
-      padding: 20px 20px 14px;
+      padding: 16px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       position: sticky;
       top: 0;
-      background: rgba(11, 13, 23, 0.85);
+      background: rgba(11, 13, 23, 0.88);
       backdrop-filter: blur(12px);
       z-index: 10;
       border-bottom: 1px solid var(--border);
     }
 
     .brand h1 {
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       font-weight: 800;
       background: var(--primary);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .brand p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; text-transform: capitalize; }
+    .brand p { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; text-transform: capitalize; }
 
     .push-pill {
       padding: 7px 12px;
       border-radius: 99px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -66,26 +67,88 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      transition: 0.2s;
     }
     .push-pill.active { border-color: rgba(52, 211, 153, 0.4); color: var(--espontanea); background: rgba(52, 211, 153, 0.1); }
     .push-pill.inactive { border-color: rgba(251, 113, 133, 0.5); color: var(--alarma); background: rgba(251, 113, 133, 0.12); }
 
+    .wrapper { max-width: 640px; margin: 0 auto; padding: 16px 20px 0; }
+
+    /* Hero / Dashboard */
+    .hero-card {
+      background: linear-gradient(145deg, #191F38 0%, #131728 100%);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .greeting { font-size: 1.05rem; font-weight: 700; }
+    .sub-greeting { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; }
+    .live-clock {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: var(--primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .progress-wrap { margin-top: 4px; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+    .progress-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--primary); border-radius: 99px; transition: width 0.35s ease; }
+
+    /* Stats Grid */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .stat-num { font-size: 1.25rem; font-weight: 800; margin-bottom: 2px; }
+    .stat-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+    .c-blue { color: var(--recordatorio); }
+    .c-green { color: var(--espontanea); }
+    .c-pink { color: var(--alarma); }
+
+    /* Buscador */
+    .search-box {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .search-box input:focus { border-color: #6366F1; }
+    .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; opacity: 0.6; }
+
+    /* Tabs */
     .tabs {
       display: flex;
       gap: 8px;
-      padding: 14px 20px;
+      padding-bottom: 14px;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .tabs::-webkit-scrollbar { display: none; }
 
     .tab {
-      padding: 8px 16px;
+      padding: 8px 15px;
       border-radius: 99px;
       background: var(--surface);
       color: var(--text-muted);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       border: 1px solid var(--border);
       cursor: pointer;
@@ -99,27 +162,29 @@
       box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
     }
 
-    .container { padding: 0 20px; max-width: 640px; margin: 0 auto; }
-
+    /* Lista de tareas */
     .empty-state {
       text-align: center;
-      padding: 60px 20px;
+      padding: 45px 20px;
       color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
     }
-    .empty-state span { font-size: 2.5rem; display: block; margin-bottom: 10px; }
+    .empty-state span { font-size: 2.2rem; display: block; margin-bottom: 8px; }
 
     .task-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-left: 4px solid var(--recordatorio);
       border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 12px;
+      padding: 15px;
+      margin-bottom: 11px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      transition: transform 0.15s, opacity 0.2s;
+      transition: opacity 0.2s;
     }
     .task-card.type-alarma { border-left-color: var(--alarma); }
     .task-card.type-diaria { border-left-color: var(--diaria); }
@@ -145,11 +210,12 @@
     }
     .task-card.done .check-btn { background: var(--espontanea); border-color: var(--espontanea); color: #0B0D17; font-weight: 800; }
 
-    .task-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+    .task-title { font-size: 0.96rem; font-weight: 700; margin-bottom: 3px; line-height: 1.3; }
+    .task-notes { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.35; }
 
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .badge {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 600;
       padding: 3px 8px;
       border-radius: 6px;
@@ -159,18 +225,20 @@
     .badge.alarma { background: rgba(251, 113, 133, 0.15); color: var(--alarma); }
     .badge.diaria { background: rgba(167, 139, 250, 0.15); color: var(--diaria); }
     .badge.espontanea { background: rgba(52, 211, 153, 0.15); color: var(--espontanea); }
+    .badge.cat { background: rgba(251, 191, 36, 0.12); color: var(--amber); }
 
     .delete-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       cursor: pointer;
       padding: 6px;
       border-radius: 8px;
     }
     .delete-btn:hover { background: rgba(251, 113, 133, 0.15); color: var(--alarma); }
 
+    /* Botón flotante (+) */
     .fab {
       position: fixed;
       bottom: 24px;
@@ -188,14 +256,14 @@
       display: grid;
       place-items: center;
       z-index: 20;
-      transition: transform 0.2s;
     }
     .fab:active { transform: scale(0.92); }
 
+    /* Modal */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.75);
       backdrop-filter: blur(4px);
       display: none;
       align-items: flex-end;
@@ -208,31 +276,33 @@
       background: var(--surface);
       width: 100%;
       max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
       border-radius: 24px 24px 0 0;
-      padding: 24px 20px 32px;
+      padding: 22px 20px 30px;
       border-top: 1px solid var(--border);
       animation: slideUp 0.25s ease-out;
     }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-    .modal-header h2 { font-size: 1.15rem; font-weight: 700; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-header h2 { font-size: 1.12rem; font-weight: 700; }
     .close-modal { background: none; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; }
 
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
 
-    input, select {
+    .modal input, .modal select {
       width: 100%;
-      padding: 13px 14px;
+      padding: 12px 13px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       outline: none;
     }
-    input:focus, select:focus { border-color: #6366F1; }
+    .modal input:focus, .modal select:focus { border-color: #6366F1; }
 
     .chip-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .chip {
@@ -241,26 +311,39 @@
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text-muted);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       text-align: center;
     }
-    .chip.selected { background: rgba(99, 102, 241, 0.2); border-color: #6366F1; color: #fff; }
+    .chip.selected { background: rgba(99, 102, 241, 0.22); border-color: #6366F1; color: #fff; }
+
+    .quick-times { display: flex; gap: 8px; margin-bottom: 12px; }
+    .q-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      background: rgba(52, 211, 153, 0.08);
+      color: var(--espontanea);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     .save-btn {
       width: 100%;
-      padding: 15px;
+      padding: 14px;
       border-radius: 14px;
       border: none;
       background: var(--primary);
       color: #fff;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 6px;
       box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
     }
   </style>
@@ -275,18 +358,65 @@
     <button id="pushBtn" class="push-pill inactive" onclick="activarPush()">🔔 Activar Push</button>
   </header>
 
-  <div class="tabs">
-    <button class="tab active" onclick="cambiarTab('hoy', this)">Hoy</button>
-    <button class="tab" onclick="cambiarTab('diaria', this)">🔁 Diarias</button>
-    <button class="tab" onclick="cambiarTab('proximas', this)">📅 Próximas</button>
-    <button class="tab" onclick="cambiarTab('espontanea', this)">⚡ Espontáneas</button>
-    <button class="tab" onclick="cambiarTab('todas', this)">Todas</button>
-  </div>
+  <div class="wrapper">
+    <!-- Panel de resumen -->
+    <div class="hero-card">
+      <div class="hero-top">
+        <div>
+          <div class="greeting" id="saludoTexto">¡Hola!</div>
+          <div class="sub-greeting" id="resumenTexto">Cargando tu agenda...</div>
+        </div>
+        <div class="live-clock" id="relojVivo">--:--</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-labels">
+          <span>Progreso de hoy</span>
+          <span id="progresoPct">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progresoFill"></div>
+        </div>
+      </div>
+    </div>
 
-  <div class="container" id="listaTareas"></div>
+    <!-- Tarjetas de estadísticas -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num c-blue" id="statPendientes">0</div>
+        <div class="stat-label">Pendientes</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num c-green" id="statCompletadas">0</div>
+        <div class="stat-label">Completadas</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num c-pink" id="statAlarmas">0</div>
+        <div class="stat-label">Alarmas 🚨</div>
+      </div>
+    </div>
+
+    <!-- Buscador -->
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="buscador" placeholder="Buscar deberes, notas o categorías..." oninput="renderTareas()">
+    </div>
+
+    <!-- Pestañas -->
+    <div class="tabs">
+      <button class="tab active" onclick="cambiarTab('hoy', this)">Hoy</button>
+      <button class="tab" onclick="cambiarTab('diaria', this)">🔁 Diarias</button>
+      <button class="tab" onclick="cambiarTab('espontanea', this)">⚡ Espontáneas</button>
+      <button class="tab" onclick="cambiarTab('proximas', this)">📅 Próximas</button>
+      <button class="tab" onclick="cambiarTab('todas', this)">Todas</button>
+    </div>
+
+    <!-- Lista -->
+    <div id="listaTareas"></div>
+  </div>
 
   <button class="fab" onclick="abrirModal()">+</button>
 
+  <!-- Modal -->
   <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) cerrarModal()">
     <div class="modal">
       <div class="modal-header">
@@ -300,6 +430,11 @@
       </div>
 
       <div class="field">
+        <label>Nota o detalle (opcional)</label>
+        <input type="text" id="notas" placeholder="Ej. Llevar cuaderno, revisar correo...">
+      </div>
+
+      <div class="field">
         <label>Frecuencia</label>
         <div class="chip-group" id="freqGroup">
           <button type="button" class="chip selected" onclick="setFreq('unica', this)">📅 Fecha</button>
@@ -308,7 +443,14 @@
         </div>
       </div>
 
-      <div class="row-2" id="fechaHoraRow">
+      <!-- Atajos rápidos para Espontánea -->
+      <div class="quick-times" id="quickTimesWrap" style="display:none;">
+        <button type="button" class="q-btn" onclick="sumarMinutos(15)">+15 min</button>
+        <button type="button" class="q-btn" onclick="sumarMinutos(30)">+30 min</button>
+        <button type="button" class="q-btn" onclick="sumarMinutos(60)">+1 hora</button>
+      </div>
+
+      <div class="row-2">
         <div class="field" id="fechaWrap">
           <label>Fecha</label>
           <input type="date" id="fecha">
@@ -319,13 +461,24 @@
         </div>
       </div>
 
-      <div class="field" id="tipoAlertaWrap">
-        <label>Tipo de aviso</label>
-        <select id="tipoAlerta">
-          <option value="alarma">🚨 Alarma (Push urgente)</option>
-          <option value="recordatorio">🔔 Recordatorio</option>
-          <option value="tarea">📝 Solo lista (sin aviso)</option>
-        </select>
+      <div class="row-2">
+        <div class="field">
+          <label>Categoría</label>
+          <select id="categoria">
+            <option value="🏠 Personal">🏠 Personal</option>
+            <option value="💼 Trabajo">💼 Trabajo</option>
+            <option value="📚 Estudio">📚 Estudio</option>
+            <option value="💪 Salud">💪 Salud</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tipo de aviso</label>
+          <select id="tipoAlerta">
+            <option value="alarma">🚨 Alarma Push</option>
+            <option value="recordatorio">🔔 Recordatorio</option>
+            <option value="tarea">📝 Sin aviso</option>
+          </select>
+        </div>
       </div>
 
       <button class="save-btn" onclick="guardarTarea()">Guardar en mi agenda</button>
@@ -362,9 +515,21 @@
     const hoyISO = new Date(hoyObj.getTime() - hoyObj.getTimezoneOffset() * 60000).toISOString().split('T')[0];
     document.getElementById('fecha').value = hoyISO;
 
-    if (Notification.permission === 'granted') {
-      marcarPushActivo();
+    // Reloj en vivo y saludo
+    function actualizarReloj() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('relojVivo').textContent = `${hh}:${mm}`;
+
+      const h = now.getHours();
+      const saludo = h < 12 ? '¡Buenos días! ☀️' : h < 18 ? '¡Buenas tardes! 🌤️' : '¡Buenas noches! 🌙';
+      document.getElementById('saludoTexto').textContent = saludo;
     }
+    actualizarReloj();
+    setInterval(actualizarReloj, 15000);
+
+    if (Notification.permission === 'granted') marcarPushActivo();
 
     function marcarPushActivo() {
       const btn = document.getElementById('pushBtn');
@@ -391,8 +556,26 @@
 
     db.ref('tareas').on('value', snap => {
       tareasData = snap.val() || {};
+      actualizarDashboard();
       renderTareas();
     });
+
+    function actualizarDashboard() {
+      const items = Object.values(tareasData);
+      const deHoy = items.filter(t => (t.freq || 'unica') === 'diaria' || t.date === hoyISO || (t.freq === 'espontanea' && !t.done));
+      const completadasHoy = deHoy.filter(t => t.done).length;
+      const pct = deHoy.length ? Math.round((completadasHoy / deHoy.length) * 100) : 0;
+
+      document.getElementById('progresoPct').textContent = `${pct}%`;
+      document.getElementById('progresoFill').style.width = `${pct}%`;
+      document.getElementById('resumenTexto').textContent = deHoy.length
+        ? `Tienes ${deHoy.length - completadasHoy} deberes pendientes para hoy`
+        : 'Tu día está despejado. ¡Agrega un deber!';
+
+      document.getElementById('statPendientes').textContent = items.filter(t => !t.done).length;
+      document.getElementById('statCompletadas').textContent = items.filter(t => t.done).length;
+      document.getElementById('statAlarmas').textContent = items.filter(t => !t.done && t.alertType === 'alarma' && t.time).length;
+    }
 
     function cambiarTab(tab, btn) {
       tabActual = tab;
@@ -403,20 +586,27 @@
 
     function renderTareas() {
       const cont = document.getElementById('listaTareas');
+      const query = document.getElementById('buscador').value.trim().toLowerCase();
       const items = Object.entries(tareasData).map(([id, t]) => ({ id, ...t }));
 
       const filtradas = items.filter(t => {
         const freq = t.freq || 'unica';
+        const matchSearch = !query ||
+          (t.title || '').toLowerCase().includes(query) ||
+          (t.notes || '').toLowerCase().includes(query) ||
+          (t.category || '').toLowerCase().includes(query);
+        if (!matchSearch) return false;
+
         if (tabActual === 'todas') return true;
         if (tabActual === 'diaria') return freq === 'diaria';
         if (tabActual === 'espontanea') return freq === 'espontanea';
-        if (tabActual === 'hoy') return freq === 'diaria' || t.date === hoyISO;
+        if (tabActual === 'hoy') return freq === 'diaria' || t.date === hoyISO || (freq === 'espontanea' && !t.done);
         if (tabActual === 'proximas') return freq === 'unica' && t.date > hoyISO;
         return true;
       }).sort((a, b) => (a.done === b.done ? (a.time || '99:99').localeCompare(b.time || '99:99') : a.done ? 1 : -1));
 
       if (filtradas.length === 0) {
-        cont.innerHTML = `<div class="empty-state"><span>✨</span>No tienes deberes en esta sección.<br>Toca el botón <b>+</b> para agregar uno.</div>`;
+        cont.innerHTML = `<div class="empty-state"><span>✨</span>No hay deberes aquí.<br>Toca el botón <b>+</b> para crear uno nuevo.</div>`;
         return;
       }
 
@@ -428,6 +618,8 @@
                           `<span class="badge">📅 ${t.date || ''}</span>`;
         const badgeHora = t.time ? `<span class="badge">⏰ ${t.time}</span>` : '';
         const badgeTipo = t.alertType === 'alarma' ? `<span class="badge alarma">🚨 Alarma</span>` : '';
+        const badgeCat = t.category ? `<span class="badge cat">${t.category}</span>` : '';
+        const notesHtml = t.notes ? `<div class="task-notes">${t.notes}</div>` : '';
 
         return `
           <div class="task-card ${cardType} ${t.done ? 'done' : ''}">
@@ -435,7 +627,8 @@
               <button class="check-btn" onclick="toggleDone('${t.id}', ${!!t.done})">${t.done ? '✓' : ''}</button>
               <div>
                 <div class="task-title">${t.title}</div>
-                <div class="badges">${badgeFreq}${badgeHora}${badgeTipo}</div>
+                ${notesHtml}
+                <div class="badges">${badgeCat}${badgeFreq}${badgeHora}${badgeTipo}</div>
               </div>
             </div>
             <button class="delete-btn" onclick="borrarTarea('${t.id}')">🗑️</button>
@@ -450,22 +643,25 @@
       btn.classList.add('selected');
 
       const fechaWrap = document.getElementById('fechaWrap');
-      const horaWrap = document.getElementById('horaWrap');
-      const tipoWrap = document.getElementById('tipoAlertaWrap');
+      const quickWrap = document.getElementById('quickTimesWrap');
 
-      if (freq === 'espontanea') {
-        fechaWrap.style.display = 'none';
-        horaWrap.style.display = 'none';
-        tipoWrap.style.display = 'none';
+      if (freq === 'unica') {
+        fechaWrap.style.display = 'block';
+        quickWrap.style.display = 'none';
       } else if (freq === 'diaria') {
         fechaWrap.style.display = 'none';
-        horaWrap.style.display = 'block';
-        tipoWrap.style.display = 'block';
+        quickWrap.style.display = 'none';
       } else {
-        fechaWrap.style.display = 'block';
-        horaWrap.style.display = 'block';
-        tipoWrap.style.display = 'block';
+        fechaWrap.style.display = 'none';
+        quickWrap.style.display = 'flex';
       }
+    }
+
+    function sumarMinutos(mins) {
+      const d = new Date(Date.now() + mins * 60000);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      document.getElementById('hora').value = `${hh}:${mm}`;
     }
 
     function abrirModal() {
@@ -480,12 +676,15 @@
       const title = document.getElementById('titulo').value.trim();
       if (!title) return alert('Escribe un título para tu deber.');
 
+      const hora = document.getElementById('hora').value;
       const data = {
         title,
+        notes: document.getElementById('notas').value.trim(),
+        category: document.getElementById('categoria').value,
         freq: freqSeleccionada,
-        date: freqSeleccionada === 'unica' ? document.getElementById('fecha').value : '',
-        time: freqSeleccionada === 'espontanea' ? '' : document.getElementById('hora').value,
-        alertType: freqSeleccionada === 'espontanea' ? 'tarea' : document.getElementById('tipoAlerta').value,
+        date: freqSeleccionada === 'unica' ? document.getElementById('fecha').value : (freqSeleccionada === 'espontanea' ? hoyISO : ''),
+        time: hora,
+        alertType: document.getElementById('tipoAlerta').value,
         done: false,
         pushSent: false,
         lastSentDate: '',
@@ -494,6 +693,8 @@
 
       db.ref('tareas').push(data);
       document.getElementById('titulo').value = '';
+      document.getElementById('notas').value = '';
+      document.getElementById('hora').value = '';
       cerrarModal();
     }
 
