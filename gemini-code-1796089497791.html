@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Agenda Alarma</title>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --danger: #d93025;
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --text: #202124;
+      --muted: #5f6368;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: var(--primary); color: white; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .container { max-width: 600px; margin: 16px auto; padding: 0 16px; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px;
+    }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid #dadce0;
+      border-radius: 8px; font-size: 1rem;
+    }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    button.btn-primary {
+      width: 100%; background: var(--primary); color: white; border: none;
+      padding: 12px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    .task-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px; border-bottom: 1px solid #eee;
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-info { flex: 1; margin-left: 12px; }
+    .task-title { font-weight: 600; font-size: 1rem; }
+    .task-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold;
+    }
+    .badge-alarma { background: #fce8e6; color: var(--danger); }
+    .badge-notif { background: #e8f0fe; color: var(--primary); }
+    .badge-tarea { background: #f1f3f4; color: var(--muted); }
+    .done .task-title { text-decoration: line-through; color: var(--muted); }
+
+    /* Pantalla de Alarma Activa */
+    #alarmModal {
+      display: none; position: fixed; inset: 0; background: var(--danger);
+      color: white; z-index: 999; flex-direction: column;
+      justify-content: center; align-items: center; text-align: center; padding: 24px;
+    }
+    #alarmModal h2 { font-size: 2rem; margin-bottom: 8px; }
+    #alarmModal p { font-size: 1.2rem; margin-bottom: 32px; }
+    .alarm-btns { display: flex; gap: 16px; width: 100%; max-width: 400px; }
+    .alarm-btns button {
+      flex: 1; padding: 16px; border: none; border-radius: 12px;
+      font-size: 1.1rem; font-weight: bold; cursor: pointer;
+    }
+    .btn-stop { background: white; color: var(--danger); }
+    .btn-snooze { background: rgba(0,0,0,0.25); color: white; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📅 Mi Agenda Alarma</h1>
+  <button onclick="activarNotificaciones()" style="background:white; color:#1a73e8; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">🔔 Permisos</button>
+</header>
+
+<div class="container">
+  <!-- Formulario de Nueva Tarea / Evento / Alarma -->
+  <div class="card">
+    <div class="form-group">
+      <label>¿Qué tienes que hacer?</label>
+      <input type="text" id="title" placeholder="Ej. Tomar medicina, Reunión, Estudiar..." />
+    </div>
+    <div class="row form-group">
+      <div>
+        <label>Fecha</label>
+        <input type="date" id="date" />
+      </div>
+      <div>
+        <label>Hora</label>
+        <input type="time" id="time" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Nivel de aviso</label>
+      <select id="alertType">
+        <option value="alarma">🚨 Alarma Persistente (Suena hasta apagar)</option>
+        <option value="notif">🔔 Notificación Normal</option>
+        <option value="tarea">📝 Solo Tarea (Sin aviso)</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="addItem()">+ Agregar a mi agenda</button>
+  </div>
+
+  <!-- Lista unificada -->
+  <div class="card">
+    <h3 style="margin-top:0;">Pendientes y Agenda</h3>
+    <div id="list"></div>
+  </div>
+</div>
+
+<!-- Pantalla de Alarma Sonando -->
+<div id="alarmModal">
+  <div>⏰ ALARMA</div>
+  <h2 id="alarmTitle">Título</h2>
+  <p id="alarmTime">00:00</p>
+  <div class="alarm-btns">
+    <button class="btn-snooze" onclick="snoozeAlarm()">Posponer 5m</button>
+    <button class="btn-stop" onclick="stopAlarm()">¡Listo!</button>
+  </div>
+</div>
+
+<script>
+  let items = JSON.parse(localStorage.getItem('agenda_items') || '[]');
+  let activeAlarmId = null;
+  let audioCtx = null;
+  let alarmInterval = null;
+
+  // Poner fecha de hoy por defecto
+  document.getElementById('date').valueAsDate = new Date();
+
+  function save() {
+    localStorage.setItem('agenda_items', JSON.stringify(items));
+    render();
+  }
+
+  function addItem() {
+    const title = document.getElementById('title').value.trim();
+    const date = document.getElementById('date').value;
+    const time = document.getElementById('time').value;
+    const alertType = document.getElementById('alertType').value;
+
+    if (!title) return alert('Escribe un título para la tarea');
+
+    items.push({
+      id: Date.now(),
+      title,
+      date,
+      time,
+      alertType,
+      done: false,
+      triggered: false
+    });
+
+    document.getElementById('title').value = '';
+    save();
+  }
+
+  function toggleDone(id) {
+    const item = items.find(i => i.id === id);
+    if (item) {
+      item.done = !item.done;
+      save();
+    }
+  }
+
+  function deleteItem(id) {
+    items = items.filter(i => i.id !== id);
+    save();
+  }
+
+  function render() {
+    const list = document.getElementById('list');
+    if (items.length === 0) {
+      list.innerHTML = '<p style="color:#5f6368; text-align:center;">No tienes tareas ni alarmas aún.</p>';
+      return;
+    }
+
+    // Ordenar por fecha y hora
+    items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+    list.innerHTML = items.map(item => {
+      const badgeClass = item.alertType === 'alarma' ? 'badge-alarma' : item.alertType === 'notif' ? 'badge-notif' : 'badge-tarea';
+      const badgeText = item.alertType === 'alarma' ? '🚨 Alarma' : item.alertType === 'notif' ? '🔔 Aviso' : '📝 Tarea';
+      return `
+        <div class="task-item ${item.done ? 'done' : ''}">
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleDone(${item.id})" style="width:20px; height:20px;" />
+          <div class="task-info">
+            <div class="task-title">${item.title}</div>
+            <div class="task-meta">
+              <span class="badge ${badgeClass}">${badgeText}</span>
+              ${item.date ? ' 📅 ' + item.date : ''} ${item.time ? ' ⏰ ' + item.time : ''}
+            </div>
+          </div>
+          <button onclick="deleteItem(${item.id})" style="background:none; border:none; color:#d93025; font-size:1.2rem; cursor:pointer;">✕</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Sonido sintetizado de alarma (no depende de archivos mp3 externos)
+  function startAlarmSound() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const beep = () => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    };
+    beep();
+    alarmInterval = setInterval(beep, 600);
+  }
+
+  function stopAlarmSound() {
+    clearInterval(alarmInterval);
+    if (audioCtx) audioCtx.close();
+  }
+
+  function triggerAlarm(item) {
+    activeAlarmId = item.id;
+    document.getElementById('alarmTitle').innerText = item.title;
+    document.getElementById('alarmTime').innerText = item.time;
+    document.getElementById('alarmModal').style.display = 'flex';
+    startAlarmSound();
+
+    if (Notification.permission === 'granted') {
+      new Notification('🚨 ALARMA: ' + item.title, {
+        body: 'Hora programada: ' + item.time,
+        requireInteraction: true
+      });
+    }
+  }
+
+  function stopAlarm() {
+    stopAlarmSound();
+    document.getElementById('alarmModal').style.display = 'none';
+    if (activeAlarmId) {
+      const item = items.find(i => i.id === activeAlarmId);
+      if (item) item.done = true;
+      activeAlarmId = null;
+      save();
+    }
+  }
+
+  function snoozeAlarm() {
+    stopAlarmSound();
+    document.getElementById('alarmModal').style.display = 'none';
+    if (activeAlarmId) {
+      const item = items.find(i => i.id === activeAlarmId);
+      if (item) {
+        const now = new Date(Date.now() + 5 * 60000);
+        item.time = now.toTimeString().slice(0, 5);
+        item.triggered = false;
+      }
+      activeAlarmId = null;
+      save();
+    }
+  }
+
+  function activarNotificaciones() {
+    Notification.requestPermission().then(perm => {
+      alert('Estado de permisos de notificación: ' + perm);
+    });
+  }
+
+  // Revisar cada segundo si toca alguna alarma
+  setInterval(() => {
+    const now = new Date();
+    const currentDate = now.toISOString().slice(0, 10);
+    const currentTime = now.toTimeString().slice(0, 5);
+
+    items.forEach(item => {
+      if (!item.done && !item.triggered && item.date === currentDate && item.time === currentTime) {
+        item.triggered = true;
+        save();
+        if (item.alertType === 'alarma') {
+          triggerAlarm(item);
+        } else if (item.alertType === 'notif' && Notification.permission === 'granted') {
+          new Notification('🔔 Recordatorio: ' + item.title, { body: item.time });
+        }
+      }
+    });
+  }, 1000);
+
+  render();
+</script>
+</body>
+</html>
