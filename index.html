@@ -10,6 +10,7 @@
     :root {
       --primary: #1a73e8;
       --danger: #d93025;
+      --success: #188038;
       --bg: #f8f9fa;
       --card: #ffffff;
       --text: #202124;
@@ -22,11 +23,16 @@
       display: flex; justify-content: space-between; align-items: center;
       box-shadow: 0 2px 6px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 10;
     }
-    header h1 { margin: 0; font-size: 1.25rem; }
+    header h1 { margin: 0; font-size: 1.2rem; }
     .container { max-width: 600px; margin: 16px auto; padding: 0 16px; }
     .card {
       background: var(--card); border-radius: 12px; padding: 16px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px;
+    }
+    .status-bar {
+      font-size: 0.8rem; padding: 8px 12px; border-radius: 8px;
+      background: #e8f0fe; color: var(--primary); margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
@@ -77,10 +83,15 @@
 
 <header>
   <h1>📅 Mi Agenda Alarma</h1>
-  <button onclick="activarNotificaciones()" style="background:white; color:#1a73e8; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">🔔 Permisos</button>
+  <button id="btnPush" style="background:white; color:#1a73e8; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">🔔 Activar Push</button>
 </header>
 
 <div class="container">
+  <div class="status-bar">
+    <span id="pushStatus">⏳ Conectando con la nube...</span>
+    <button id="btnCopyToken" style="display:none; background:#1a73e8; color:white; border:none; border-radius:4px; padding:3px 8px; font-size:0.75rem; cursor:pointer;">Copiar Token</button>
+  </div>
+
   <!-- Formulario de Nueva Tarea / Evento / Alarma -->
   <div class="card">
     <div class="form-group">
@@ -105,13 +116,13 @@
         <option value="tarea">📝 Solo Tarea (Sin aviso)</option>
       </select>
     </div>
-    <button class="btn-primary" onclick="addItem()">+ Agregar a mi agenda</button>
+    <button class="btn-primary" id="btnAdd">+ Agregar a mi agenda</button>
   </div>
 
   <!-- Lista unificada -->
   <div class="card">
-    <h3 style="margin-top:0;">Pendientes y Agenda</h3>
-    <div id="list"></div>
+    <h3 style="margin-top:0;">Pendientes y Agenda (Sincronizado)</h3>
+    <div id="list">Cargando tareas...</div>
   </div>
 </div>
 
@@ -121,26 +132,98 @@
   <h2 id="alarmTitle">Título</h2>
   <p id="alarmTime">00:00</p>
   <div class="alarm-btns">
-    <button class="btn-snooze" onclick="snoozeAlarm()">Posponer 5m</button>
-    <button class="btn-stop" onclick="stopAlarm()">¡Listo!</button>
+    <button class="btn-snooze" id="btnSnooze">Posponer 5m</button>
+    <button class="btn-stop" id="btnStop">¡Listo!</button>
   </div>
 </div>
 
-<script>
-  let items = JSON.parse(localStorage.getItem('agenda_items') || '[]');
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDtZfIPtYNaEkSiBjcqiLMRE2BzH5G9Qnc",
+    authDomain: "mi-agenda-alarma.firebaseapp.com",
+    projectId: "mi-agenda-alarma",
+    storageBucket: "mi-agenda-alarma.firebasestorage.app",
+    messagingSenderId: "296190607021",
+    appId: "1:296190607021:web:f2bba9be2465204d041024"
+  };
+
+  const VAPID_KEY = "BL--Pj3_sHExB0cmygfeNuilIPa70l_CvG_tdOx0EoCfJfgNB0S6AkzQRF_jL7kfChB557EEnm81tbG3iG5ES9A";
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const messaging = getMessaging(app);
+
+  let items = [];
   let activeAlarmId = null;
   let audioCtx = null;
   let alarmInterval = null;
+  let currentToken = "";
 
-  // Poner fecha de hoy por defecto
   document.getElementById('date').valueAsDate = new Date();
 
-  function save() {
-    localStorage.setItem('agenda_items', JSON.stringify(items));
-    render();
+  // Registrar Service Workers
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
   }
 
-  function addItem() {
+  // Activar y obtener Token Push de Firebase
+  async function setupPush() {
+    const statusEl = document.getElementById('pushStatus');
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        statusEl.innerText = '⚠️ Permiso de notificaciones denegado';
+        return;
+      }
+
+      const swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+      const token = await getToken(messaging, {
+        vapidKey: VAPID_KEY,
+        serviceWorkerRegistration: swReg
+      });
+
+      if (token) {
+        currentToken = token;
+        statusEl.innerText = '✅ Dispositivo listo para recibir alarmas';
+        statusEl.style.color = '#188038';
+        document.getElementById('btnCopyToken').style.display = 'inline-block';
+
+        // Guardar token en Firestore para que el servidor sepa a dónde enviar
+        await setDoc(doc(db, "dispositivos", token), {
+          token: token,
+          updatedAt: new Date().toISOString()
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      statusEl.innerText = '❌ Error Push: ' + err.message;
+    }
+  }
+
+  document.getElementById('btnPush').addEventListener('click', setupPush);
+  document.getElementById('btnCopyToken').addEventListener('click', () => {
+    navigator.clipboard.writeText(currentToken);
+    alert('Token copiado al portapapeles');
+  });
+
+  // Escuchar mensajes push si la app está abierta
+  onMessage(messaging, (payload) => {
+    const title = payload.notification?.title || 'Alarma Push';
+    triggerAlarm({ id: 'push', title: title, time: 'Ahora' });
+  });
+
+  // Escuchar tareas en tiempo real desde Firestore
+  onSnapshot(collection(db, "tareas"), (snapshot) => {
+    items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  });
+
+  // Agregar tarea a Firestore
+  document.getElementById('btnAdd').addEventListener('click', async () => {
     const title = document.getElementById('title').value.trim();
     const date = document.getElementById('date').value;
     const time = document.getElementById('time').value;
@@ -148,32 +231,25 @@
 
     if (!title) return alert('Escribe un título para la tarea');
 
-    items.push({
-      id: Date.now(),
+    document.getElementById('title').value = '';
+    await addDoc(collection(db, "tareas"), {
       title,
       date,
       time,
       alertType,
       done: false,
-      triggered: false
+      triggered: false,
+      deviceToken: currentToken || null
     });
+  });
 
-    document.getElementById('title').value = '';
-    save();
-  }
+  window.toggleDone = async (id, currentDone) => {
+    await updateDoc(doc(db, "tareas", id), { done: !currentDone });
+  };
 
-  function toggleDone(id) {
-    const item = items.find(i => i.id === id);
-    if (item) {
-      item.done = !item.done;
-      save();
-    }
-  }
-
-  function deleteItem(id) {
-    items = items.filter(i => i.id !== id);
-    save();
-  }
+  window.deleteItem = async (id) => {
+    await deleteDoc(doc(db, "tareas", id));
+  };
 
   function render() {
     const list = document.getElementById('list');
@@ -182,15 +258,14 @@
       return;
     }
 
-    // Ordenar por fecha y hora
-    items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    items.sort((a, b) => ((a.date || '') + (a.time || '')).localeCompare((b.date || '') + (b.time || '')));
 
     list.innerHTML = items.map(item => {
       const badgeClass = item.alertType === 'alarma' ? 'badge-alarma' : item.alertType === 'notif' ? 'badge-notif' : 'badge-tarea';
       const badgeText = item.alertType === 'alarma' ? '🚨 Alarma' : item.alertType === 'notif' ? '🔔 Aviso' : '📝 Tarea';
       return `
         <div class="task-item ${item.done ? 'done' : ''}">
-          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleDone(${item.id})" style="width:20px; height:20px;" />
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleDone('${item.id}', ${item.done})" style="width:20px; height:20px;" />
           <div class="task-info">
             <div class="task-title">${item.title}</div>
             <div class="task-meta">
@@ -198,13 +273,12 @@
               ${item.date ? ' 📅 ' + item.date : ''} ${item.time ? ' ⏰ ' + item.time : ''}
             </div>
           </div>
-          <button onclick="deleteItem(${item.id})" style="background:none; border:none; color:#d93025; font-size:1.2rem; cursor:pointer;">✕</button>
+          <button onclick="deleteItem('${item.id}')" style="background:none; border:none; color:#d93025; font-size:1.2rem; cursor:pointer;">✕</button>
         </div>
       `;
     }).join('');
   }
 
-  // Sonido sintetizado de alarma (no depende de archivos mp3 externos)
   function startAlarmSound() {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const beep = () => {
@@ -233,84 +307,48 @@
     document.getElementById('alarmTime').innerText = item.time;
     document.getElementById('alarmModal').style.display = 'flex';
     startAlarmSound();
+  }
 
-    if (Notification.permission === 'granted') {
-      navigator.serviceWorker.ready.then(reg => {
-        reg.showNotification('🚨 ALARMA: ' + item.title, {
-          body: 'Hora programada: ' + item.time,
-          icon: 'https://cdn-icons-png.flaticon.com/512/2693/2693507.png',
-          vibrate: [500, 200, 500, 200, 500],
-          requireInteraction: true,
-          tag: 'alarma-' + item.id
-        });
+  document.getElementById('btnStop').addEventListener('click', async () => {
+    stopAlarmSound();
+    document.getElementById('alarmModal').style.display = 'none';
+    if (activeAlarmId && activeAlarmId !== 'push') {
+      await updateDoc(doc(db, "tareas", activeAlarmId), { done: true });
+    }
+    activeAlarmId = null;
+  });
+
+  document.getElementById('btnSnooze').addEventListener('click', async () => {
+    stopAlarmSound();
+    document.getElementById('alarmModal').style.display = 'none';
+    if (activeAlarmId && activeAlarmId !== 'push') {
+      const now = new Date(Date.now() + 5 * 60000);
+      await updateDoc(doc(db, "tareas", activeAlarmId), {
+        time: now.toTimeString().slice(0, 5),
+        triggered: false
       });
     }
-  }
+    activeAlarmId = null;
+  });
 
-  function stopAlarm() {
-    stopAlarmSound();
-    document.getElementById('alarmModal').style.display = 'none';
-    if (activeAlarmId) {
-      const item = items.find(i => i.id === activeAlarmId);
-      if (item) item.done = true;
-      activeAlarmId = null;
-      save();
-    }
-  }
-
-  function snoozeAlarm() {
-    stopAlarmSound();
-    document.getElementById('alarmModal').style.display = 'none';
-    if (activeAlarmId) {
-      const item = items.find(i => i.id === activeAlarmId);
-      if (item) {
-        const now = new Date(Date.now() + 5 * 60000);
-        item.time = now.toTimeString().slice(0, 5);
-        item.triggered = false;
-      }
-      activeAlarmId = null;
-      save();
-    }
-  }
-
-  function activarNotificaciones() {
-    Notification.requestPermission().then(perm => {
-      alert('Estado de permisos de notificación: ' + perm);
-    });
-  }
-
-  // Revisar cada segundo si toca alguna alarma
+  // Revisión local mientras la app esté abierta
   setInterval(() => {
     const now = new Date();
     const currentDate = now.toISOString().slice(0, 10);
     const currentTime = now.toTimeString().slice(0, 5);
 
-    items.forEach(item => {
+    items.forEach(async (item) => {
       if (!item.done && !item.triggered && item.date === currentDate && item.time === currentTime) {
-        item.triggered = true;
-        save();
+        await updateDoc(doc(db, "tareas", item.id), { triggered: true });
         if (item.alertType === 'alarma') {
           triggerAlarm(item);
-        } else if (item.alertType === 'notif' && Notification.permission === 'granted') {
-          navigator.serviceWorker.ready.then(reg => {
-            reg.showNotification('🔔 Recordatorio: ' + item.title, {
-              body: item.time,
-              icon: 'https://cdn-icons-png.flaticon.com/512/2693/2693507.png'
-            });
-          });
         }
       }
     });
   }, 1000);
 
-  // Registrar Service Worker para PWA y segundo plano
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js')
-      .then(() => console.log('Service Worker registrado correctamente'))
-      .catch(err => console.error('Error registrando SW:', err));
-  }
-
-  render();
+  // Intentar conectar push al iniciar
+  setupPush();
 </script>
 </body>
 </html>
