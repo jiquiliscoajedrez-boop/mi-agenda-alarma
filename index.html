@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mi Agenda Alarma</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1a73e8" />
   <style>
     :root {
       --primary: #1a73e8;
@@ -233,9 +235,14 @@
     startAlarmSound();
 
     if (Notification.permission === 'granted') {
-      new Notification('🚨 ALARMA: ' + item.title, {
-        body: 'Hora programada: ' + item.time,
-        requireInteraction: true
+      navigator.serviceWorker.ready.then(reg => {
+        reg.showNotification('🚨 ALARMA: ' + item.title, {
+          body: 'Hora programada: ' + item.time,
+          icon: 'https://cdn-icons-png.flaticon.com/512/2693/2693507.png',
+          vibrate: [500, 200, 500, 200, 500],
+          requireInteraction: true,
+          tag: 'alarma-' + item.id
+        });
       });
     }
   }
@@ -285,11 +292,23 @@
         if (item.alertType === 'alarma') {
           triggerAlarm(item);
         } else if (item.alertType === 'notif' && Notification.permission === 'granted') {
-          new Notification('🔔 Recordatorio: ' + item.title, { body: item.time });
+          navigator.serviceWorker.ready.then(reg => {
+            reg.showNotification('🔔 Recordatorio: ' + item.title, {
+              body: item.time,
+              icon: 'https://cdn-icons-png.flaticon.com/512/2693/2693507.png'
+            });
+          });
         }
       }
     });
   }, 1000);
+
+  // Registrar Service Worker para PWA y segundo plano
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('Service Worker registrado correctamente'))
+      .catch(err => console.error('Error registrando SW:', err));
+  }
 
   render();
 </script>
