@@ -1,354 +1,509 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Mi Agenda Alarma</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#1a73e8" />
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0B0D17">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #1a73e8;
-      --danger: #d93025;
-      --success: #188038;
-      --bg: #f8f9fa;
-      --card: #ffffff;
-      --text: #202124;
-      --muted: #5f6368;
+      --bg: #0B0D17;
+      --surface: #15192B;
+      --surface-hover: #1E243D;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --primary: linear-gradient(135deg, #6366F1 0%, #EC4899 100%);
+      --alarma: #FB7185;
+      --recordatorio: #38BDF8;
+      --diaria: #A78BFA;
+      --espontanea: #34D399;
     }
-    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
-    header {
-      background: var(--primary); color: white; padding: 16px 20px;
-      display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.15); position: sticky; top: 0; z-index: 10;
-    }
-    header h1 { margin: 0; font-size: 1.2rem; }
-    .container { max-width: 600px; margin: 16px auto; padding: 0 16px; }
-    .card {
-      background: var(--card); border-radius: 12px; padding: 16px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px;
-    }
-    .status-bar {
-      font-size: 0.8rem; padding: 8px 12px; border-radius: 8px;
-      background: #e8f0fe; color: var(--primary); margin-bottom: 12px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    input, select {
-      width: 100%; padding: 10px 12px; border: 1px solid #dadce0;
-      border-radius: 8px; font-size: 1rem;
-    }
-    .row { display: flex; gap: 10px; }
-    .row > div { flex: 1; }
-    button.btn-primary {
-      width: 100%; background: var(--primary); color: white; border: none;
-      padding: 12px; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer;
-    }
-    .task-item {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px; border-bottom: 1px solid #eee;
-    }
-    .task-item:last-child { border-bottom: none; }
-    .task-info { flex: 1; margin-left: 12px; }
-    .task-title { font-weight: 600; font-size: 1rem; }
-    .task-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold;
-    }
-    .badge-alarma { background: #fce8e6; color: var(--danger); }
-    .badge-notif { background: #e8f0fe; color: var(--primary); }
-    .badge-tarea { background: #f1f3f4; color: var(--muted); }
-    .done .task-title { text-decoration: line-through; color: var(--muted); }
 
-    /* Pantalla de Alarma Activa */
-    #alarmModal {
-      display: none; position: fixed; inset: 0; background: var(--danger);
-      color: white; z-index: 999; flex-direction: column;
-      justify-content: center; align-items: center; text-align: center; padding: 24px;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 100px;
     }
-    #alarmModal h2 { font-size: 2rem; margin-bottom: 8px; }
-    #alarmModal p { font-size: 1.2rem; margin-bottom: 32px; }
-    .alarm-btns { display: flex; gap: 16px; width: 100%; max-width: 400px; }
-    .alarm-btns button {
-      flex: 1; padding: 16px; border: none; border-radius: 12px;
-      font-size: 1.1rem; font-weight: bold; cursor: pointer;
+
+    header {
+      padding: 20px 20px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: rgba(11, 13, 23, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
     }
-    .btn-stop { background: white; color: var(--danger); }
-    .btn-snooze { background: rgba(0,0,0,0.25); color: white; }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      background: var(--primary);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; text-transform: capitalize; }
+
+    .push-pill {
+      padding: 7px 12px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    .push-pill.active { border-color: rgba(52, 211, 153, 0.4); color: var(--espontanea); background: rgba(52, 211, 153, 0.1); }
+    .push-pill.inactive { border-color: rgba(251, 113, 133, 0.5); color: var(--alarma); background: rgba(251, 113, 133, 0.12); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 14px 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      padding: 8px 16px;
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+    }
+
+    .container { padding: 0 20px; max-width: 640px; margin: 0 auto; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state span { font-size: 2.5rem; display: block; margin-bottom: 10px; }
+
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--recordatorio);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .task-card.type-alarma { border-left-color: var(--alarma); }
+    .task-card.type-diaria { border-left-color: var(--diaria); }
+    .task-card.type-espontanea { border-left-color: var(--espontanea); }
+    .task-card.done { opacity: 0.45; }
+    .task-card.done .task-title { text-decoration: line-through; }
+
+    .task-left { display: flex; align-items: flex-start; gap: 12px; flex: 1; }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 2px solid var(--text-muted);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 0.8rem;
+    }
+    .task-card.done .check-btn { background: var(--espontanea); border-color: var(--espontanea); color: #0B0D17; font-weight: 800; }
+
+    .task-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+    .badge.alarma { background: rgba(251, 113, 133, 0.15); color: var(--alarma); }
+    .badge.diaria { background: rgba(167, 139, 250, 0.15); color: var(--diaria); }
+    .badge.espontanea { background: rgba(52, 211, 153, 0.15); color: var(--espontanea); }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .delete-btn:hover { background: rgba(251, 113, 133, 0.15); color: var(--alarma); }
+
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 60px;
+      height: 60px;
+      border-radius: 20px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 1.8rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(236, 72, 153, 0.45);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 20;
+      transition: transform 0.2s;
+    }
+    .fab:active { transform: scale(0.92); }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 30;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      width: 100%;
+      max-width: 540px;
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px 32px;
+      border-top: 1px solid var(--border);
+      animation: slideUp 0.25s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-header h2 { font-size: 1.15rem; font-weight: 700; }
+    .close-modal { background: none; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+
+    input, select {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #6366F1; }
+
+    .chip-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .chip {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .chip.selected { background: rgba(99, 102, 241, 0.2); border-color: #6366F1; color: #fff; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .save-btn {
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+    }
   </style>
 </head>
 <body>
 
-<header>
-  <h1>📅 Mi Agenda Alarma</h1>
-  <button id="btnPush" style="background:white; color:#1a73e8; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">🔔 Activar Push</button>
-</header>
+  <header>
+    <div class="brand">
+      <h1>Mi Agenda</h1>
+      <p id="fechaHeader"></p>
+    </div>
+    <button id="pushBtn" class="push-pill inactive" onclick="activarPush()">🔔 Activar Push</button>
+  </header>
 
-<div class="container">
-  <div class="status-bar">
-    <span id="pushStatus">⏳ Conectando con la nube...</span>
-    <button id="btnCopyToken" style="display:none; background:#1a73e8; color:white; border:none; border-radius:4px; padding:3px 8px; font-size:0.75rem; cursor:pointer;">Copiar Token</button>
+  <div class="tabs">
+    <button class="tab active" onclick="cambiarTab('hoy', this)">Hoy</button>
+    <button class="tab" onclick="cambiarTab('diaria', this)">🔁 Diarias</button>
+    <button class="tab" onclick="cambiarTab('proximas', this)">📅 Próximas</button>
+    <button class="tab" onclick="cambiarTab('espontanea', this)">⚡ Espontáneas</button>
+    <button class="tab" onclick="cambiarTab('todas', this)">Todas</button>
   </div>
 
-  <!-- Formulario de Nueva Tarea / Evento / Alarma -->
-  <div class="card">
-    <div class="form-group">
-      <label>¿Qué tienes que hacer?</label>
-      <input type="text" id="title" placeholder="Ej. Tomar medicina, Reunión, Estudiar..." />
-    </div>
-    <div class="row form-group">
-      <div>
-        <label>Fecha</label>
-        <input type="date" id="date" />
+  <div class="container" id="listaTareas"></div>
+
+  <button class="fab" onclick="abrirModal()">+</button>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) cerrarModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Nuevo deber / alarma</h2>
+        <button class="close-modal" onclick="cerrarModal()">✕</button>
       </div>
-      <div>
-        <label>Hora</label>
-        <input type="time" id="time" />
+
+      <div class="field">
+        <label>¿Qué tienes que hacer?</label>
+        <input type="text" id="titulo" placeholder="Ej. Tomar agua, Reunión, Estudiar...">
       </div>
+
+      <div class="field">
+        <label>Frecuencia</label>
+        <div class="chip-group" id="freqGroup">
+          <button type="button" class="chip selected" onclick="setFreq('unica', this)">📅 Fecha</button>
+          <button type="button" class="chip" onclick="setFreq('diaria', this)">🔁 Diaria</button>
+          <button type="button" class="chip" onclick="setFreq('espontanea', this)">⚡ Espontánea</button>
+        </div>
+      </div>
+
+      <div class="row-2" id="fechaHoraRow">
+        <div class="field" id="fechaWrap">
+          <label>Fecha</label>
+          <input type="date" id="fecha">
+        </div>
+        <div class="field" id="horaWrap">
+          <label>Hora</label>
+          <input type="time" id="hora">
+        </div>
+      </div>
+
+      <div class="field" id="tipoAlertaWrap">
+        <label>Tipo de aviso</label>
+        <select id="tipoAlerta">
+          <option value="alarma">🚨 Alarma (Push urgente)</option>
+          <option value="recordatorio">🔔 Recordatorio</option>
+          <option value="tarea">📝 Solo lista (sin aviso)</option>
+        </select>
+      </div>
+
+      <button class="save-btn" onclick="guardarTarea()">Guardar en mi agenda</button>
     </div>
-    <div class="form-group">
-      <label>Nivel de aviso</label>
-      <select id="alertType">
-        <option value="alarma">🚨 Alarma Persistente (Suena hasta apagar)</option>
-        <option value="notif">🔔 Notificación Normal</option>
-        <option value="tarea">📝 Solo Tarea (Sin aviso)</option>
-      </select>
-    </div>
-    <button class="btn-primary" id="btnAdd">+ Agregar a mi agenda</button>
   </div>
 
-  <!-- Lista unificada -->
-  <div class="card">
-    <h3 style="margin-top:0;">Pendientes y Agenda (Sincronizado)</h3>
-    <div id="list">Cargando tareas...</div>
-  </div>
-</div>
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
 
-<!-- Pantalla de Alarma Sonando -->
-<div id="alarmModal">
-  <div>⏰ ALARMA</div>
-  <h2 id="alarmTitle">Título</h2>
-  <p id="alarmTime">00:00</p>
-  <div class="alarm-btns">
-    <button class="btn-snooze" id="btnSnooze">Posponer 5m</button>
-    <button class="btn-stop" id="btnStop">¡Listo!</button>
-  </div>
-</div>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDtZfIPtYNaEkSiBjcqiLMRE2BzH5G9Qnc",
+      authDomain: "mi-agenda-alarma.firebaseapp.com",
+      databaseURL: "https://mi-agenda-alarma-default-rtdb.firebaseio.com",
+      projectId: "mi-agenda-alarma",
+      storageBucket: "mi-agenda-alarma.firebasestorage.app",
+      messagingSenderId: "296190607021",
+      appId: "1:296190607021:web:f2bba9be2465204d041024"
+    };
+    const VAPID_KEY = "BL--Pj3_sHExB0cmygfeNuilIPa70l_CvG_tdOx0EoCfJfgNB0S6AkzQRF_jL7kfChB557EEnm81tbG3iG5ES9A";
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push, set, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-  import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const messaging = firebase.messaging();
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyDtZfIPtYNaEkSiBjcqiLMRE2BzH5G9Qnc",
-    authDomain: "mi-agenda-alarma.firebaseapp.com",
-    databaseURL: "https://mi-agenda-alarma-default-rtdb.firebaseio.com",
-    projectId: "mi-agenda-alarma",
-    storageBucket: "mi-agenda-alarma.firebasestorage.app",
-    messagingSenderId: "296190607021",
-    appId: "1:296190607021:web:f2bba9be2465204d041024"
-  };
+    let tareasData = {};
+    let tabActual = 'hoy';
+    let freqSeleccionada = 'unica';
 
-  const VAPID_KEY = "BL--Pj3_sHExB0cmygfeNuilIPa70l_CvG_tdOx0EoCfJfgNB0S6AkzQRF_jL7kfChB557EEnm81tbG3iG5ES9A";
+    const hoyObj = new Date();
+    document.getElementById('fechaHeader').textContent = hoyObj.toLocaleDateString('es-SV', { weekday: 'long', day: 'numeric', month: 'long' });
+    const hoyISO = new Date(hoyObj.getTime() - hoyObj.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    document.getElementById('fecha').value = hoyISO;
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-  const messaging = getMessaging(app);
+    if (Notification.permission === 'granted') {
+      marcarPushActivo();
+    }
 
-  let items = [];
-  let activeAlarmId = null;
-  let audioCtx = null;
-  let alarmInterval = null;
-  let currentToken = "";
+    function marcarPushActivo() {
+      const btn = document.getElementById('pushBtn');
+      btn.className = 'push-pill active';
+      btn.textContent = '● Push Activo';
+    }
 
-  document.getElementById('date').valueAsDate = new Date();
+    async function activarPush() {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+          const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+          if (token) {
+            const safeKey = token.substring(0, 20).replace(/[^a-zA-Z0-9]/g, '');
+            await db.ref('dispositivos/' + safeKey).set({ token, updatedAt: Date.now() });
+            marcarPushActivo();
+          }
+        }
+      } catch (e) {
+        alert('Error al activar notificaciones: ' + e.message);
+      }
+    }
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
-  }
+    db.ref('tareas').on('value', snap => {
+      tareasData = snap.val() || {};
+      renderTareas();
+    });
 
-  // Activar y obtener Token Push de Firebase
-  async function setupPush() {
-    const statusEl = document.getElementById('pushStatus');
-    try {
-      const perm = await Notification.requestPermission();
-      if (perm !== 'granted') {
-        statusEl.innerText = '⚠️ Permiso de notificaciones denegado';
+    function cambiarTab(tab, btn) {
+      tabActual = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderTareas();
+    }
+
+    function renderTareas() {
+      const cont = document.getElementById('listaTareas');
+      const items = Object.entries(tareasData).map(([id, t]) => ({ id, ...t }));
+
+      const filtradas = items.filter(t => {
+        const freq = t.freq || 'unica';
+        if (tabActual === 'todas') return true;
+        if (tabActual === 'diaria') return freq === 'diaria';
+        if (tabActual === 'espontanea') return freq === 'espontanea';
+        if (tabActual === 'hoy') return freq === 'diaria' || t.date === hoyISO;
+        if (tabActual === 'proximas') return freq === 'unica' && t.date > hoyISO;
+        return true;
+      }).sort((a, b) => (a.done === b.done ? (a.time || '99:99').localeCompare(b.time || '99:99') : a.done ? 1 : -1));
+
+      if (filtradas.length === 0) {
+        cont.innerHTML = `<div class="empty-state"><span>✨</span>No tienes deberes en esta sección.<br>Toca el botón <b>+</b> para agregar uno.</div>`;
         return;
       }
 
-      const swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
-      const token = await getToken(messaging, {
-        vapidKey: VAPID_KEY,
-        serviceWorkerRegistration: swReg
-      });
+      cont.innerHTML = filtradas.map(t => {
+        const freq = t.freq || 'unica';
+        const cardType = freq === 'diaria' ? 'type-diaria' : freq === 'espontanea' ? 'type-espontanea' : (t.alertType === 'alarma' ? 'type-alarma' : '');
+        const badgeFreq = freq === 'diaria' ? `<span class="badge diaria">🔁 Diaria</span>` :
+                          freq === 'espontanea' ? `<span class="badge espontanea">⚡ Espontánea</span>` :
+                          `<span class="badge">📅 ${t.date || ''}</span>`;
+        const badgeHora = t.time ? `<span class="badge">⏰ ${t.time}</span>` : '';
+        const badgeTipo = t.alertType === 'alarma' ? `<span class="badge alarma">🚨 Alarma</span>` : '';
 
-      if (token) {
-        currentToken = token;
-        statusEl.innerText = '✅ Dispositivo listo para recibir alarmas';
-        statusEl.style.color = '#188038';
-        document.getElementById('btnCopyToken').style.display = 'inline-block';
-
-        // Guardar token en Realtime Database
-        await set(ref(db, 'dispositivos/' + token.slice(0, 20)), {
-          token: token,
-          updatedAt: new Date().toISOString()
-        });
-      }
-    } catch (err) {
-      console.error(err);
-      statusEl.innerText = '❌ Error Push: ' + err.message;
-    }
-  }
-
-  document.getElementById('btnPush').addEventListener('click', setupPush);
-  document.getElementById('btnCopyToken').addEventListener('click', () => {
-    navigator.clipboard.writeText(currentToken);
-    alert('Token copiado al portapapeles');
-  });
-
-  onMessage(messaging, (payload) => {
-    const title = payload.notification?.title || 'Alarma Push';
-    triggerAlarm({ id: 'push', title: title, time: 'Ahora' });
-  });
-
-  // Escuchar tareas en tiempo real desde Realtime Database
-  onValue(ref(db, 'tareas'), (snapshot) => {
-    const data = snapshot.val();
-    items = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
-    render();
-  });
-
-  // Agregar tarea a Realtime Database
-  document.getElementById('btnAdd').addEventListener('click', async () => {
-    const title = document.getElementById('title').value.trim();
-    const date = document.getElementById('date').value;
-    const time = document.getElementById('time').value;
-    const alertType = document.getElementById('alertType').value;
-
-    if (!title) return alert('Escribe un título para la tarea');
-
-    document.getElementById('title').value = '';
-    const nuevaTareaRef = push(ref(db, 'tareas'));
-    await set(nuevaTareaRef, {
-      title,
-      date,
-      time,
-      alertType,
-      done: false,
-      triggered: false,
-      deviceToken: currentToken || null
-    });
-  });
-
-  window.toggleDone = async (id, currentDone) => {
-    await update(ref(db, 'tareas/' + id), { done: !currentDone });
-  };
-
-  window.deleteItem = async (id) => {
-    await remove(ref(db, 'tareas/' + id));
-  };
-
-  function render() {
-    const list = document.getElementById('list');
-    if (items.length === 0) {
-      list.innerHTML = '<p style="color:#5f6368; text-align:center;">No tienes tareas ni alarmas aún.</p>';
-      return;
-    }
-
-    items.sort((a, b) => ((a.date || '') + (a.time || '')).localeCompare((b.date || '') + (b.time || '')));
-
-    list.innerHTML = items.map(item => {
-      const badgeClass = item.alertType === 'alarma' ? 'badge-alarma' : item.alertType === 'notif' ? 'badge-notif' : 'badge-tarea';
-      const badgeText = item.alertType === 'alarma' ? '🚨 Alarma' : item.alertType === 'notif' ? '🔔 Aviso' : '📝 Tarea';
-      return `
-        <div class="task-item ${item.done ? 'done' : ''}">
-          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleDone('${item.id}', ${item.done})" style="width:20px; height:20px;" />
-          <div class="task-info">
-            <div class="task-title">${item.title}</div>
-            <div class="task-meta">
-              <span class="badge ${badgeClass}">${badgeText}</span>
-              ${item.date ? ' 📅 ' + item.date : ''} ${item.time ? ' ⏰ ' + item.time : ''}
+        return `
+          <div class="task-card ${cardType} ${t.done ? 'done' : ''}">
+            <div class="task-left">
+              <button class="check-btn" onclick="toggleDone('${t.id}', ${!!t.done})">${t.done ? '✓' : ''}</button>
+              <div>
+                <div class="task-title">${t.title}</div>
+                <div class="badges">${badgeFreq}${badgeHora}${badgeTipo}</div>
+              </div>
             </div>
+            <button class="delete-btn" onclick="borrarTarea('${t.id}')">🗑️</button>
           </div>
-          <button onclick="deleteItem('${item.id}')" style="background:none; border:none; color:#d93025; font-size:1.2rem; cursor:pointer;">✕</button>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function startAlarmSound() {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const beep = () => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.25);
-    };
-    beep();
-    alarmInterval = setInterval(beep, 600);
-  }
-
-  function stopAlarmSound() {
-    clearInterval(alarmInterval);
-    if (audioCtx) audioCtx.close();
-  }
-
-  function triggerAlarm(item) {
-    activeAlarmId = item.id;
-    document.getElementById('alarmTitle').innerText = item.title;
-    document.getElementById('alarmTime').innerText = item.time;
-    document.getElementById('alarmModal').style.display = 'flex';
-    startAlarmSound();
-  }
-
-  document.getElementById('btnStop').addEventListener('click', async () => {
-    stopAlarmSound();
-    document.getElementById('alarmModal').style.display = 'none';
-    if (activeAlarmId && activeAlarmId !== 'push') {
-      await update(ref(db, 'tareas/' + activeAlarmId), { done: true });
+        `;
+      }).join('');
     }
-    activeAlarmId = null;
-  });
 
-  document.getElementById('btnSnooze').addEventListener('click', async () => {
-    stopAlarmSound();
-    document.getElementById('alarmModal').style.display = 'none';
-    if (activeAlarmId && activeAlarmId !== 'push') {
-      const now = new Date(Date.now() + 5 * 60000);
-      await update(ref(db, 'tareas/' + activeAlarmId), {
-        time: now.toTimeString().slice(0, 5),
-        triggered: false
-      });
-    }
-    activeAlarmId = null;
-  });
+    function setFreq(freq, btn) {
+      freqSeleccionada = freq;
+      document.querySelectorAll('#freqGroup .chip').forEach(c => c.classList.remove('selected'));
+      btn.classList.add('selected');
 
-  // Revisión local mientras la app esté abierta
-  setInterval(() => {
-    const now = new Date();
-    const currentDate = now.toISOString().slice(0, 10);
-    const currentTime = now.toTimeString().slice(0, 5);
+      const fechaWrap = document.getElementById('fechaWrap');
+      const horaWrap = document.getElementById('horaWrap');
+      const tipoWrap = document.getElementById('tipoAlertaWrap');
 
-    items.forEach(async (item) => {
-      if (!item.done && !item.triggered && item.date === currentDate && item.time === currentTime) {
-        await update(ref(db, 'tareas/' + item.id), { triggered: true });
-        if (item.alertType === 'alarma') {
-          triggerAlarm(item);
-        }
+      if (freq === 'espontanea') {
+        fechaWrap.style.display = 'none';
+        horaWrap.style.display = 'none';
+        tipoWrap.style.display = 'none';
+      } else if (freq === 'diaria') {
+        fechaWrap.style.display = 'none';
+        horaWrap.style.display = 'block';
+        tipoWrap.style.display = 'block';
+      } else {
+        fechaWrap.style.display = 'block';
+        horaWrap.style.display = 'block';
+        tipoWrap.style.display = 'block';
       }
-    });
-  }, 1000);
+    }
 
-  setupPush();
-</script>
+    function abrirModal() {
+      document.getElementById('modalOverlay').classList.add('open');
+      document.getElementById('titulo').focus();
+    }
+    function cerrarModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    function guardarTarea() {
+      const title = document.getElementById('titulo').value.trim();
+      if (!title) return alert('Escribe un título para tu deber.');
+
+      const data = {
+        title,
+        freq: freqSeleccionada,
+        date: freqSeleccionada === 'unica' ? document.getElementById('fecha').value : '',
+        time: freqSeleccionada === 'espontanea' ? '' : document.getElementById('hora').value,
+        alertType: freqSeleccionada === 'espontanea' ? 'tarea' : document.getElementById('tipoAlerta').value,
+        done: false,
+        pushSent: false,
+        lastSentDate: '',
+        createdAt: Date.now()
+      };
+
+      db.ref('tareas').push(data);
+      document.getElementById('titulo').value = '';
+      cerrarModal();
+    }
+
+    function toggleDone(id, estadoActual) {
+      db.ref('tareas/' + id).update({ done: !estadoActual });
+    }
+
+    function borrarTarea(id) {
+      db.ref('tareas/' + id).remove();
+    }
+  </script>
 </body>
 </html>
